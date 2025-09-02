@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kartale | Social Shopping</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #0071dc;       /* Walmart blue */
+            --primary-dark: #004f9a;
+            --accent: #ffc220;        /* Walmart yellow */
+            --dark: #1a1a1a;
+            --light: #ffffff;
+            --gray: #f5f5f5;
+            --text: #333333;
+            --text-light: #777777;
+            
+            /* Dark mode variables */
+            --bg-color: var(--light);
+            --card-bg: var(--light);
+            --text-color: var(--text);
+            --border-color: #e0e0e0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #121212;
+                --card-bg: #1e1e1e;
+                --text-color: #f0f0f0;
+                --text-light: #aaaaaa;
+                --border-color: #333333;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overscroll-behavior-y: contain;
+        }
+
+        /* App Container */
+        .app {
+            position: relative;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* Feed Container */
+        .feed {
+            height: 100vh;
+            width: 100%;
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Product Card */
+        .product-card {
+            position: relative;
+            height: 100vh;
+            width: 100vw;
+            scroll-snap-align: start;
+            overflow: hidden;
+            aspect-ratio: 9/16;
+        }
+
+        /* Media Carousel */
+        .media-carousel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            touch-action: pan-y;
+        }
+
+        .carousel-item {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .carousel-item.active {
+            opacity: 1;
+        }
+
+        .video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .carousel-dots {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            z-index: 3;
+        }
+
+        .carousel-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .carousel-dot.active {
+            width: 16px;
+            border-radius: 4px;
+            background-color: var(--primary);
+        }
+
+        /* Product Info Overlay */
+        .product-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            z-index: 2;
+            color: white;
+            max-height: 50vh;
+            overflow: hidden;
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .product-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            max-width: 80%;
+        }
+
+        .product-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .original-price {
+            font-size: 14px;
+            text-decoration: line-through;
+            color: rgba(255,255,255,0.6);
+            margin-left: 6px;
+        }
+
+        .product-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .spec-chip {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .product-description {
+            font-size: 14px;
+            margin-bottom: 16px;
+            color: rgba(255,255,255,0.9);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .read-more {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            display: inline-block;
+        }
+
+        /* Vendor Info */
+        .vendor-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .vendor-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #ddd;
+            margin-right: 10px;
+            background-size: cover;
+            border: 2px solid white;
+        }
+
+        .vendor-details {
+            flex: 1;
+        }
+
+        .vendor-name {
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+
+        .verified-badge {
+            color: var(--primary);
+            margin-left: 4px;
+            font-size: 12px;
+        }
+
+        .vendor-followers {
+            font-size: 11px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 24px;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+            color: var(--dark);
+            flex: 1;
+        }
+
+        .btn-accent:hover {
+            background-color: #ffb700;
+        }
+
+        .btn-secondary {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            width: 40px;
+            height: 40px;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255,255,255,0.2);
+        }
+
+        /* Right Sidebar Actions */
+        .action-sidebar {
+            position: absolute;
+            right: 12px;
+            bottom: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            z-index: 3;
+        }
+
+        .action-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .action-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+            color: white;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .action-icon:hover {
+            background-color: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        .action-count {
+            font-size: 12px;
+            color: white;
+            font-weight: 500;
+        }
+
+        /* Product Badges */
+        .product-badge {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background-color: var(--accent);
+            color: var(--dark);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 3;
+        }
+
+        .live-badge {
+            background-color: #ff0000;
+            color: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .live-badge::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: white;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Delivery Info */
+        .delivery-info {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 12px;
+        }
+
+        .delivery-info i {
+            margin-right: 6px;
+            color: var(--accent);
+        }
+
+        /* Comments Panel */
+        .comments-panel {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100%;
+            background-color: var(--card-bg);
+            z-index: 10;
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+        }
+
+        @media (min-width: 768px) {
+            .comments-panel {
+                width: 400px;
+                right: -400px;
+            }
+        }
+
+        .comments-panel.active {
+            transform: translateX(-100%);
+        }
+
+        .comments-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .comments-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-comments {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        .comments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .comment {
+            display: flex;
+            margin-bottom: 16px;
+        }
+
+        .comment-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #ddd;
+            margin-right: 12px;
+            background-size: cover;
+        }
+
+        .comment-content {
+            flex: 1;
+        }
+
+        .comment-author {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .comment-time {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-left: 8px;
+            font-weight: 400;
+        }
+
+        .comment-text {
+            font-size: 14px;
+            color: var(--text-color);
+            margin-bottom: 8px;
+        }
+
+        .comment-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .comment-like {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+
+        .comment-like.active {
+            color: #ff0000;
+        }
+
+        .comment-reply {
+            font-size: 12px;
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .replies {
+            margin-top: 8px;
+            padding-left: 12px;
+            border-left: 2px solid var(--border-color);
+        }
+
+        .reply {
+            display: flex;
+            margin-bottom: 12px;
+        }
+
+        .comment-input {
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            background-color: var(--card-bg);
+        }
+
+        .comment-input input {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 14px;
+        }
+
+        .comment-input button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 16px;
+            margin-left: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Floating Cart */
+        .floating-cart {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background-color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            z-index: 5;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+        }
+
+        .floating-cart:hover {
+            transform: scale(1.05);
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--accent);
+            color: var(--dark);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* AR Badge */
+        .ar-badge {
+            position: absolute;
+            top: 16px;
+            right: 80px;
+            background-color: var(--primary);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .ar-badge i {
+            margin-right: 6px;
+        }
+
+        /* Media Controls */
+        .media-controls {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 8px;
+            z-index: 3;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .media-controls.visible {
+            opacity: 1;
+        }
+
+        .media-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 20px;
+        }
+
+        .media-btn:hover {
+            background-color: rgba(0,0,0,0.7);
+            transform: scale(1.1);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: rgba(0,0,0,0.1);
+            z-index: 5;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 5;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .nav-item.active {
+            color: white;
+        }
+
+        .nav-item.active i {
+            transform: scale(1.1);
+        }
+
+        /* Viewers Count */
+        .viewers-count {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+        }
+
+        .viewers-count i {
+            margin-right: 6px;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 375px) {
+            .product-title {
+                font-size: 16px;
+            }
+            .product-price {
+                font-size: 18px;
+            }
+            .action-sidebar {
+                bottom: 140px;
+                gap: 16px;
+            }
+            .action-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .product-overlay {
+                padding: 20px;
+            }
+            .product-title {
+                font-size: 20px;
+            }
+            .product-price {
+                font-size: 22px;
+            }
+        }
+
+        /* Expanded Description */
+        .expanded {
+            -webkit-line-clamp: unset;
+            max-height: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <!-- Top Navigation -->
+        <div class="top-nav">
+            <a href="#" class="nav-item active">
+                <i class="fas fa-home"></i>
+                <span>For You</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-user-friends"></i>
+                <span>Following</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-robot"></i>
+                <span>AI Recs</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-video"></i>
+                <span>Kartale Live</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-cube"></i>
+                <span>AR View</span>
+            </a>
+        </div>
+
+        <!-- Floating Cart -->
+        <div class="floating-cart" id="floatingCart">
+            <i class="fas fa-shopping-bag"></i>
+            <div class="cart-count" id="cartCount">0</div>
+        </div>
+
+        <!-- Product Feed -->
+        <div class="feed" id="productFeed">
+            <!-- Product 1 - Video Only -->
+            <div class="product-card">
+                <div class="product-badge">30% OFF</div>
+                <div class="ar-badge" onclick="launchARView()">
+                    <i class="fas fa-cube"></i> AR View
+                </div>
+                
+                <div class="media-carousel" onclick="showMediaControls(this)">
+                    <div class="carousel-item active">
+                        <video class="video-player" autoplay loop muted playsinline>
+                            <source src="https://assets.mixkit.co/videos/preview/mixkit-woman-walking-on-a-treadmill-3343-large.mp4" type="video/mp4">
+                        </video>
+                        <div class="media-controls">
+                            <button class="media-btn" onclick="toggleMute(this)">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="media-btn" onclick="togglePlay(this)">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="carousel-dots">
+                        <div class="carousel-dot active"></div>
+                    </div>
+                </div>
+                
+                <div class="action-sidebar">
+                    <div class="action-item" onclick="likeProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-heart"></i>
+                        </div>
+                        <div class="action-count">24.5K</div>
+                    </div>
+                    <div class="action-item" onclick="toggleComments()">
+                        <div class="action-icon">
+                            <i class="far fa-comment-dots"></i>
+                        </div>
+                        <div class="action-count">1.2K</div>
+                    </div>
+                    <div class="action-item" onclick="saveProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-bookmark"></i>
+                        </div>
+                        <div class="action-count">8.7K</div>
+                    </div>
+                    <div class="action-item" onclick="shareProduct()">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">Share</div>
+                    </div>
+                </div>
+                
+                <div class="product-overlay">
+                    <div class="product-header">
+                        <div>
+                            <h2 class="product-title">Sony WH-1000XM4 Wireless Headphones</h2>
+                            <div class="product-price">$279.99 <span class="original-price">$399.99</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="delivery-info">
+                        <i class="fas fa-truck"></i> Get it by Fri, Jul 28 - Free shipping
+                    </div>
+                    
+                    <div class="product-specs">
+                        <div class="spec-chip">Noise Cancelling</div>
+                        <div class="spec-chip">30hr Battery</div>
+                        <div class="spec-chip">Touch Controls</div>
+                    </div>
+                    
+                    <div class="product-description" id="desc1">
+                        Industry-leading noise cancellation with Dual Noise Sensor technology. Premium sound with LDAC and DSEE Extreme. Multipoint connection lets you connect to 2 devices at once. The comfortable, lightweight design with soft earpads lets you enjoy music in comfort all day long.
+                    </div>
+                    <div class="read-more" onclick="toggleDescription('desc1')">Read more</div>
+                    
+                    <div class="vendor-info">
+                        <div class="vendor-avatar" style="background-image: url('https://randomuser.me/api/portraits/women/44.jpg');"></div>
+                        <div class="vendor-details">
+                            <div class="vendor-name">
+                                Sony Official Store
+                                <i class="fas fa-check-circle verified-badge"></i>
+                            </div>
+                            <div class="vendor-followers">1.8M followers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-accent" onclick="buyNow()">
+                            <i class="fas fa-bolt"></i> Buy Now
+                        </button>
+                        <button class="btn btn-primary" onclick="addToCart()">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product 2 - Images Only -->
+            <div class="product-card">
+                <div class="product-badge" style="background-color: var(--primary); color: white;">BESTSELLER</div>
+                <div class="ar-badge" onclick="launchARView()">
+                    <i class="fas fa-cube"></i> AR View
+                </div>
+                
+                <div class="media-carousel" onclick="showMediaControls(this)">
+                    <div class="carousel-item active">
+                        <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" class="product-image" alt="Apple Watch">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="https://images.unsplash.com/photo-1579586337278-3befd40fd17a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" class="product-image" alt="Apple Watch">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" class="product-image" alt="Apple Watch">
+                    </div>
+                    <div class="carousel-dots">
+                        <div class="carousel-dot active" onclick="goToSlide(0)"></div>
+                        <div class="carousel-dot" onclick="goToSlide(1)"></div>
+                        <div class="carousel-dot" onclick="goToSlide(2)"></div>
+                    </div>
+                </div>
+                
+                <div class="action-sidebar">
+                    <div class="action-item" onclick="likeProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-heart"></i>
+                        </div>
+                        <div class="action-count">18.3K</div>
+                    </div>
+                    <div class="action-item" onclick="toggleComments()">
+                        <div class="action-icon">
+                            <i class="far fa-comment-dots"></i>
+                        </div>
+                        <div class="action-count">2.7K</div>
+                    </div>
+                    <div class="action-item" onclick="saveProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-bookmark"></i>
+                        </div>
+                        <div class="action-count">6.2K</div>
+                    </div>
+                    <div class="action-item" onclick="shareProduct()">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">Share</div>
+                    </div>
+                </div>
+                
+                <div class="product-overlay">
+                    <div class="product-header">
+                        <div>
+                            <h2 class="product-title">Apple Watch Series 8 (GPS)</h2>
+                            <div class="product-price">$399.00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="delivery-info">
+                        <i class="fas fa-truck"></i> Get it by Tomorrow - Free shipping for Prime
+                    </div>
+                    
+                    <div class="product-specs">
+                        <div class="spec-chip">45mm Case</div>
+                        <div class="spec-chip">Heart Rate</div>
+                        <div class="spec-chip">Waterproof</div>
+                    </div>
+                    
+                    <div class="product-description" id="desc2">
+                        Advanced health sensors for blood oxygen and ECG. Crash Detection and Emergency SOS. Always-On Retina display. Track your workouts and activity. The most advanced Apple Watch yet with temperature sensing for ovulation estimates and cycle tracking.
+                    </div>
+                    <div class="read-more" onclick="toggleDescription('desc2')">Read more</div>
+                    
+                    <div class="vendor-info">
+                        <div class="vendor-avatar" style="background-image: url('https://randomuser.me/api/portraits/men/32.jpg');"></div>
+                        <div class="vendor-details">
+                            <div class="vendor-name">
+                                Apple Authorized
+                                <i class="fas fa-check-circle verified-badge"></i>
+                            </div>
+                            <div class="vendor-followers">3.2M followers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-accent" onclick="buyNow()">
+                            <i class="fas fa-bolt"></i> Buy Now
+                        </button>
+                        <button class="btn btn-primary" onclick="addToCart()">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product 3 - Video and Images -->
+            <div class="product-card">
+                <div class="product-badge">NEW</div>
+                <div class="ar-badge" onclick="launchARView()">
+                    <i class="fas fa-cube"></i> AR View
+                </div>
+                
+                <div class="media-carousel" onclick="showMediaControls(this)">
+                    <div class="carousel-item active">
+                        <video class="video-player" autoplay loop muted playsinline>
+                            <source src="https://assets.mixkit.co/videos/preview/mixkit-woman-exercising-on-a-yoga-mat-3342-large.mp4" type="video/mp4">
+                        </video>
+                        <div class="media-controls">
+                            <button class="media-btn" onclick="toggleMute(this)">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="media-btn" onclick="togglePlay(this)">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <img src="https://images.unsplash.com/photo-1590658268037-6bf12165a8df?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" class="product-image" alt="AirPods Pro">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="https://images.unsplash.com/photo-1613040809024-b4ef7ba99bc3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" class="product-image" alt="AirPods Pro">
+                    </div>
+                    <div class="carousel-dots">
+                        <div class="carousel-dot active" onclick="goToSlide(0)"></div>
+                        <div class="carousel-dot" onclick="goToSlide(1)"></div>
+                        <div class="carousel-dot" onclick="goToSlide(2)"></div>
+                    </div>
+                </div>
+                
+                <div class="action-sidebar">
+                    <div class="action-item" onclick="likeProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-heart"></i>
+                        </div>
+                        <div class="action-count">32.1K</div>
+                    </div>
+                    <div class="action-item" onclick="toggleComments()">
+                        <div class="action-icon">
+                            <i class="far fa-comment-dots"></i>
+                        </div>
+                        <div class="action-count">4.8K</div>
+                    </div>
+                    <div class="action-item" onclick="saveProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-bookmark"></i>
+                        </div>
+                        <div class="action-count">12.5K</div>
+                    </div>
+                    <div class="action-item" onclick="shareProduct()">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">Share</div>
+                    </div>
+                </div>
+                
+                <div class="product-overlay">
+                    <div class="product-header">
+                        <div>
+                            <h2 class="product-title">AirPods Pro (2nd Generation)</h2>
+                            <div class="product-price">$249.00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="delivery-info">
+                        <i class="fas fa-truck"></i> Get it by Mon, Jul 24 - Free shipping
+                    </div>
+                    
+                    <div class="product-specs">
+                        <div class="spec-chip">Active Noise Cancellation</div>
+                        <div class="spec-chip">Spatial Audio</div>
+                        <div class="spec-chip">6hr Battery</div>
+                    </div>
+                    
+                    <div class="product-description" id="desc3">
+                        The latest AirPods Pro deliver up to 2x more Active Noise Cancellation than the previous generation. Adaptive Transparency reduces loud environmental noise. Personalized Spatial Audio with dynamic head tracking places sound all around you. Now with MagSafe Charging Case.
+                    </div>
+                    <div class="read-more" onclick="toggleDescription('desc3')">Read more</div>
+                    
+                    <div class="vendor-info">
+                        <div class="vendor-avatar" style="background-image: url('https://randomuser.me/api/portraits/women/68.jpg');"></div>
+                        <div class="vendor-details">
+                            <div class="vendor-name">
+                                Apple Premium Reseller
+                                <i class="fas fa-check-circle verified-badge"></i>
+                            </div>
+                            <div class="vendor-followers">2.5M followers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-accent" onclick="buyNow()">
+                            <i class="fas fa-bolt"></i> Buy Now
+                        </button>
+                        <button class="btn btn-primary" onclick="addToCart()">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product 4 - Live Stream -->
+            <div class="product-card">
+                <div class="product-badge live-badge">LIVE</div>
+                <div class="viewers-count">
+                    <i class="fas fa-eye"></i> 5.6K watching
+                </div>
+                
+                <div class="media-carousel" onclick="showMediaControls(this)">
+                    <div class="carousel-item active">
+                        <video class="video-player" autoplay loop muted playsinline>
+                            <source src="https://assets.mixkit.co/videos/preview/mixkit-woman-exercising-on-a-yoga-mat-3342-large.mp4" type="video/mp4">
+                        </video>
+                        <div class="media-controls">
+                            <button class="media-btn" onclick="toggleMute(this)">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="media-btn" onclick="togglePlay(this)">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="carousel-dots">
+                        <div class="carousel-dot active"></div>
+                    </div>
+                </div>
+                
+                <div class="action-sidebar">
+                    <div class="action-item" onclick="likeProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-heart"></i>
+                        </div>
+                        <div class="action-count">15.7K</div>
+                    </div>
+                    <div class="action-item" onclick="toggleComments()">
+                        <div class="action-icon">
+                            <i class="far fa-comment-dots"></i>
+                        </div>
+                        <div class="action-count">3.2K</div>
+                    </div>
+                    <div class="action-item" onclick="saveProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-bookmark"></i>
+                        </div>
+                        <div class="action-count">7.8K</div>
+                    </div>
+                    <div class="action-item" onclick="shareProduct()">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">Share</div>
+                    </div>
+                </div>
+                
+                <div class="product-overlay">
+                    <div class="product-header">
+                        <div>
+                            <h2 class="product-title">[LIVE] Summer Tech Deals</h2>
+                            <div class="product-price">Up to 50% OFF</div>
+                        </div>
+                    </div>
+                    
+                    <div class="product-description" id="desc4">
+                        Join us for exclusive live-only deals on the hottest tech gadgets! Comment "DEAL" to get notifications when we drop new offers. Today's specials include laptops, smartphones, and smart home devices.
+                    </div>
+                    <div class="read-more" onclick="toggleDescription('desc4')">Read more</div>
+                    
+                    <div class="vendor-info">
+                        <div class="vendor-avatar" style="background-image: url('https://randomuser.me/api/portraits/women/68.jpg');"></div>
+                        <div class="vendor-details">
+                            <div class="vendor-name">
+                                Kartale Live
+                                <i class="fas fa-check-circle verified-badge"></i>
+                            </div>
+                            <div class="vendor-followers">3.7M followers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="joinLiveEvent()">
+                            <i class="fas fa-bolt"></i> Shop Live Deals
+                        </button>
+                        <button class="btn btn-secondary" onclick="followLive()">
+                            <i class="fas fa-bell"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product 5 - Video Only -->
+            <div class="product-card">
+                <div class="product-badge">LIMITED</div>
+                <div class="ar-badge" onclick="launchARView()">
+                    <i class="fas fa-cube"></i> AR View
+                </div>
+                
+                <div class="media-carousel" onclick="showMediaControls(this)">
+                    <div class="carousel-item active">
+                        <video class="video-player" autoplay loop muted playsinline>
+                            <source src="https://assets.mixkit.co/videos/preview/mixkit-woman-walking-on-a-treadmill-3343-large.mp4" type="video/mp4">
+                        </video>
+                        <div class="media-controls">
+                            <button class="media-btn" onclick="toggleMute(this)">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="media-btn" onclick="togglePlay(this)">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="carousel-dots">
+                        <div class="carousel-dot active"></div>
+                    </div>
+                </div>
+                
+                <div class="action-sidebar">
+                    <div class="action-item" onclick="likeProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-heart"></i>
+                        </div>
+                        <div class="action-count">8.2K</div>
+                    </div>
+                    <div class="action-item" onclick="toggleComments()">
+                        <div class="action-icon">
+                            <i class="far fa-comment-dots"></i>
+                        </div>
+                        <div class="action-count">1.5K</div>
+                    </div>
+                    <div class="action-item" onclick="saveProduct(this)">
+                        <div class="action-icon">
+                            <i class="far fa-bookmark"></i>
+                        </div>
+                        <div class="action-count">3.9K</div>
+                    </div>
+                    <div class="action-item" onclick="shareProduct()">
+                        <div class="action-icon">
+                            <i class="fas fa-share"></i>
+                        </div>
+                        <div class="action-count">Share</div>
+                    </div>
+                </div>
+                
+                <div class="product-overlay">
+                    <div class="product-header">
+                        <div>
+                            <h2 class="product-title">DJI Mini 3 Pro Drone</h2>
+                            <div class="product-price">$909.00 <span class="original-price">$1,099.00</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="delivery-info">
+                        <i class="fas fa-truck"></i> Get it by Wed, Jul 26 - Free shipping
+                    </div>
+                    
+                    <div class="product-specs">
+                        <div class="spec-chip">4K Camera</div>
+                        <div class="spec-chip">Under 249g</div>
+                        <div class="spec-chip">34min Flight</div>
+                    </div>
+                    
+                    <div class="product-description" id="desc5">
+                        The ultra-compact DJI Mini 3 Pro delivers pro-quality performance with a 4K/60fps camera, tri-directional obstacle sensing, and extended flight time. Weighing less than 249g, it's perfect for travel and complies with many regulations.
+                    </div>
+                    <div class="read-more" onclick="toggleDescription('desc5')">Read more</div>
+                    
+                    <div class="vendor-info">
+                        <div class="vendor-avatar" style="background-image: url('https://randomuser.me/api/portraits/men/55.jpg');"></div>
+                        <div class="vendor-details">
+                            <div class="vendor-name">
+                                DJI Official
+                                <i class="fas fa-check-circle verified-badge"></i>
+                            </div>
+                            <div class="vendor-followers">2.1M followers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-accent" onclick="buyNow()">
+                            <i class="fas fa-bolt"></i> Buy Now
+                        </button>
+                        <button class="btn btn-primary" onclick="addToCart()">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Comments Panel -->
+        <div class="comments-panel" id="commentsPanel">
+            <div class="comments-header">
+                <h3 class="comments-title">Comments</h3>
+                <button class="close-comments" onclick="toggleComments()">×</button>
+            </div>
+            <div class="comments-list" id="commentsList">
+                <div class="comment">
+                    <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/women/22.jpg');"></div>
+                    <div class="comment-content">
+                        <div class="comment-author">
+                            Sarah Johnson <span class="comment-time">2h ago</span>
+                        </div>
+                        <div class="comment-text">
+                            How's the noise cancellation compared to the previous model? I have the XM3s and wondering if it's worth upgrading.
+                        </div>
+                        <div class="comment-actions">
+                            <div class="comment-like" onclick="toggleCommentLike(this)">
+                                <i class="far fa-heart"></i> 42
+                            </div>
+                            <div class="comment-reply" onclick="showReplyInput(this)">
+                                Reply
+                            </div>
+                        </div>
+                        <div class="replies">
+                            <div class="reply">
+                                <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/men/31.jpg');"></div>
+                                <div class="comment-content">
+                                    <div class="comment-author">
+                                        Mike Chen <span class="comment-time">1h ago</span>
+                                    </div>
+                                    <div class="comment-text">
+                                        The ANC is significantly better! I upgraded from XM3s and the difference is noticeable, especially in windy conditions.
+                                    </div>
+                                    <div class="comment-actions">
+                                        <div class="comment-like" onclick="toggleCommentLike(this)">
+                                            <i class="far fa-heart"></i> 18
+                                        </div>
+                                        <div class="comment-reply" onclick="showReplyInput(this)">
+                                            Reply
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="comment">
+                    <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/men/45.jpg');"></div>
+                    <div class="comment-content">
+                        <div class="comment-author">
+                            David Kim <span class="comment-time">1d ago</span>
+                        </div>
+                        <div class="comment-text">
+                            The battery life is insane! Lasted me a full transatlantic flight with ANC on the whole time.
+                        </div>
+                        <div class="comment-actions">
+                            <div class="comment-like" onclick="toggleCommentLike(this)">
+                                <i class="far fa-heart"></i> 29
+                            </div>
+                            <div class="comment-reply" onclick="showReplyInput(this)">
+                                Reply
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="comment">
+                    <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/women/33.jpg');"></div>
+                    <div class="comment-content">
+                        <div class="comment-author">
+                            Emma Rodriguez <span class="comment-time">3d ago</span>
+                        </div>
+                        <div class="comment-text">
+                            Does anyone know if these work well for making calls? Need something for work meetings.
+                        </div>
+                        <div class="comment-actions">
+                            <div class="comment-like" onclick="toggleCommentLike(this)">
+                                <i class="far fa-heart"></i> 15
+                            </div>
+                            <div class="comment-reply" onclick="showReplyInput(this)">
+                                Reply
+                            </div>
+                        </div>
+                        <div class="replies">
+                            <div class="reply">
+                                <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/men/52.jpg');"></div>
+                                <div class="comment-content">
+                                    <div class="comment-author">
+                                        James Wilson <span class="comment-time">2d ago</span>
+                                    </div>
+                                    <div class="comment-text">
+                                        They work great for calls! The mics do a good job isolating your voice from background noise.
+                                    </div>
+                                    <div class="comment-actions">
+                                        <div class="comment-like" onclick="toggleCommentLike(this)">
+                                            <i class="far fa-heart"></i> 7
+                                        </div>
+                                        <div class="comment-reply" onclick="showReplyInput(this)">
+                                            Reply
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="comment-input">
+                <input type="text" placeholder="Add a comment..." id="commentInput">
+                <button onclick="postComment()">Post</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const productFeed = document.getElementById('productFeed');
+        const progressBar = document.getElementById('progressBar');
+        const cartCount = document.getElementById('cartCount');
+        const floatingCart = document.getElementById('floatingCart');
+        const commentsPanel = document.getElementById('commentsPanel');
+        const commentsList = document.getElementById('commentsList');
+        const commentInput = document.getElementById('commentInput');
+        
+        // State
+        let cartItems = 0;
+        let carouselIntervals = [];
+        let currentSlideIndexes = [];
+        let touchStartX = 0;
+        let touchEndX = 0;
+        let mediaControlsTimeout;
+        
+        // Initialize the app
+        function init() {
+            setupCarousels();
+            setupVideoAutoplay();
+            setupScrollProgress();
+            setupEventListeners();
+            setupEndlessScroll();
+        }
+        
+        // Set up endless scroll
+        function setupEndlessScroll() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        // When last product is visible, clone and append the first few products
+                        if (entry.target === document.querySelector('.product-card:last-child')) {
+                            const firstFiveProducts = document.querySelectorAll('.product-card');
+                            for (let i = 0; i < Math.min(5, firstFiveProducts.length); i++) {
+                                const clone = firstFiveProducts[i].cloneNode(true);
+                                productFeed.appendChild(clone);
+                            }
+                            setupCarousels(); // Reinitialize carousels for new items
+                        }
+                    }
+                });
+            }, { threshold: 0.5 });
+            
+            // Observe the last product card
+            const lastProduct = document.querySelector('.product-card:last-child');
+            if (lastProduct) {
+                observer.observe(lastProduct);
+            }
+        }
+        
+        // Show media controls on click
+        function showMediaControls(carousel) {
+            const controls = carousel.querySelector('.media-controls');
+            controls.classList.add('visible');
+            
+            // Clear any existing timeout
+            if (mediaControlsTimeout) {
+                clearTimeout(mediaControlsTimeout);
+            }
+            
+            // Hide after 1 second
+            mediaControlsTimeout = setTimeout(() => {
+                controls.classList.remove('visible');
+            }, 1000);
+        }
+        
+        // Set up media carousels
+        function setupCarousels() {
+            const carousels = document.querySelectorAll('.media-carousel');
+            currentSlideIndexes = Array(carousels.length).fill(0);
+            carouselIntervals = [];
+            
+            carousels.forEach((carousel, index) => {
+                const items = carousel.querySelectorAll('.carousel-item');
+                const dots = carousel.querySelectorAll('.carousel-dot');
+                
+                if (items.length <= 1) return; // No need for carousel with single item
+                
+                const showSlide = (slideIndex) => {
+                    // Wrap around if at ends
+                    if (slideIndex >= items.length) slideIndex = 0;
+                    if (slideIndex < 0) slideIndex = items.length - 1;
+                    
+                    // Hide all items
+                    items.forEach(item => item.classList.remove('active'));
+                    dots.forEach(dot => dot.classList.remove('active'));
+                    
+                    // Show selected item
+                    items[slideIndex].classList.add('active');
+                    dots[slideIndex].classList.add('active');
+                    currentSlideIndexes[index] = slideIndex;
+                };
+                
+                // Auto-rotate items every 5 seconds
+                const intervalId = setInterval(() => {
+                    showSlide(currentSlideIndexes[index] + 1);
+                }, 5000);
+                
+                carouselIntervals.push(intervalId);
+                
+                // Pause on hover
+                carousel.addEventListener('mouseenter', () => clearInterval(intervalId));
+                carousel.addEventListener('mouseleave', () => {
+                    carouselIntervals[index] = setInterval(() => {
+                        showSlide(currentSlideIndexes[index] + 1);
+                    }, 5000);
+                });
+                
+                // Touch events for mobile
+                carousel.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                    clearInterval(intervalId);
+                }, { passive: true });
+                
+                carousel.addEventListener('touchmove', (e) => {
+                    // Prevent default to avoid scrolling while swiping
+                    e.preventDefault();
+                }, { passive: false });
+                
+                carousel.addEventListener('touchend', (e) => {
+                    touchEndX = e.changedTouches[0].screenX;
+                    handleSwipe(index);
+                    carouselIntervals[index] = setInterval(() => {
+                        showSlide(currentSlideIndexes[index] + 1);
+                    }, 5000);
+                }, { passive: true });
+            });
+        }
+        
+        // Handle swipe gestures
+        function handleSwipe(index) {
+            if (touchEndX < touchStartX - 50) {
+                // Swipe left - next slide
+                currentSlideIndexes[index]++;
+            } else if (touchEndX > touchStartX + 50) {
+                // Swipe right - previous slide
+                currentSlideIndexes[index]--;
+            }
+            
+            // Update the slide
+            const carousels = document.querySelectorAll('.media-carousel');
+            const carousel = carousels[index];
+            const items = carousel.querySelectorAll('.carousel-item');
+            const dots = carousel.querySelectorAll('.carousel-dot');
+            
+            // Wrap around if needed
+            if (currentSlideIndexes[index] >= items.length) currentSlideIndexes[index] = 0;
+            if (currentSlideIndexes[index] < 0) currentSlideIndexes[index] = items.length - 1;
+            
+            // Update display
+            items.forEach(item => item.classList.remove('active'));
+            dots.forEach(dot => dot.classList.remove('active'));
+            items[currentSlideIndexes[index]].classList.add('active');
+            dots[currentSlideIndexes[index]].classList.add('active');
+        }
+        
+        // Go to specific slide
+        function goToSlide(slideIndex) {
+            const carousel = event.target.closest('.media-carousel');
+            const carousels = Array.from(document.querySelectorAll('.media-carousel'));
+            const carouselIndex = carousels.indexOf(carousel);
+            
+            if (carouselIndex >= 0) {
+                currentSlideIndexes[carouselIndex] = slideIndex;
+                
+                const items = carousel.querySelectorAll('.carousel-item');
+                const dots = carousel.querySelectorAll('.carousel-dot');
+                
+                items.forEach(item => item.classList.remove('active'));
+                dots.forEach(dot => dot.classList.remove('active'));
+                
+                items[slideIndex].classList.add('active');
+                dots[slideIndex].classList.add('active');
+                
+                // Reset the auto-rotate timer
+                clearInterval(carouselIntervals[carouselIndex]);
+                carouselIntervals[carouselIndex] = setInterval(() => {
+                    const nextIndex = (currentSlideIndexes[carouselIndex] + 1) % items.length;
+                    currentSlideIndexes[carouselIndex] = nextIndex;
+                    items.forEach(item => item.classList.remove('active'));
+                    dots.forEach(dot => dot.classList.remove('active'));
+                    items[nextIndex].classList.add('active');
+                    dots[nextIndex].classList.add('active');
+                }, 5000);
+            }
+        }
+        
+        // Set up video autoplay
+        function setupVideoAutoplay() {
+            const videos = document.querySelectorAll('.video-player');
+            
+            // Start all videos muted (to comply with autoplay policies)
+            videos.forEach(video => {
+                video.muted = true;
+                video.playsInline = true;
+                video.loop = true;
+                
+                // Try to play the first video
+                if (video === videos[0]) {
+                    video.play().catch(e => console.log('Autoplay prevented:', e));
+                }
+            });
+            
+            // Play videos when they come into view
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const video = entry.target;
+                    if (entry.isIntersecting) {
+                        video.play().catch(e => console.log('Play failed:', e));
+                    } else {
+                        video.pause();
+                    }
+                });
+            }, { threshold: 0.7 });
+            
+            videos.forEach(video => observer.observe(video));
+        }
+        
+        // Set up scroll progress
+        function setupScrollProgress() {
+            productFeed.addEventListener('scroll', () => {
+                const scrollHeight = productFeed.scrollHeight - productFeed.clientHeight;
+                const scrollPosition = productFeed.scrollTop;
+                const scrollPercentage = (scrollPosition / scrollHeight) * 100;
+                progressBar.style.width = `${scrollPercentage}%`;
+            });
+        }
+        
+        // Set up event listeners
+        function setupEventListeners() {
+            // Comment input
+            commentInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    postComment();
+                }
+            });
+            
+            // Floating cart animation
+            floatingCart.addEventListener('click', () => {
+                alert('Your cart has ' + cartItems + ' items');
+            });
+        }
+        
+        // Toggle comments panel
+        function toggleComments() {
+            commentsPanel.classList.toggle('active');
+            if (commentsPanel.classList.contains('active')) {
+                commentInput.focus();
+            }
+        }
+        
+        // Post a new comment
+        function postComment() {
+            const commentText = commentInput.value.trim();
+            if (!commentText) return;
+            
+            const newComment = document.createElement('div');
+            newComment.className = 'comment';
+            newComment.innerHTML = `
+                <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/${Math.random() > 0.5 ? 'men' : 'women'}/${Math.floor(Math.random() * 100)}.jpg');"></div>
+                <div class="comment-content">
+                    <div class="comment-author">
+                        You <span class="comment-time">just now</span>
+                    </div>
+                    <div class="comment-text">${commentText}</div>
+                    <div class="comment-actions">
+                        <div class="comment-like" onclick="toggleCommentLike(this)">
+                            <i class="far fa-heart"></i> 0
+                        </div>
+                        <div class="comment-reply" onclick="showReplyInput(this)">
+                            Reply
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            commentsList.prepend(newComment);
+            commentInput.value = '';
+            
+            // Update comment count
+            const commentCount = document.querySelector('.action-item:nth-child(2) .action-count');
+            const currentCount = parseInt(commentCount.textContent.replace(/\D/g, ''));
+            commentCount.textContent = (currentCount + 1).toLocaleString() + (commentCount.textContent.includes('K') ? 'K' : '');
+            
+            // Scroll to top of comments
+            commentsList.scrollTop = 0;
+        }
+        
+        // Toggle comment like
+        function toggleCommentLike(element) {
+            const icon = element.querySelector('i');
+            const count = element.textContent.match(/\d+/)[0];
+            
+            if (icon.classList.contains('far')) {
+                // Like
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                element.innerHTML = `<i class="fas fa-heart"></i> ${parseInt(count) + 1}`;
+                element.classList.add('active');
+            } else {
+                // Unlike
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                element.innerHTML = `<i class="far fa-heart"></i> ${parseInt(count) - 1}`;
+                element.classList.remove('active');
+            }
+        }
+        
+        // Show reply input
+        function showReplyInput(element) {
+            const replyContainer = document.createElement('div');
+            replyContainer.className = 'reply-input';
+            replyContainer.innerHTML = `
+                <input type="text" placeholder="Write a reply..." class="reply-text">
+                <button class="post-reply">Post</button>
+            `;
+            
+            // Insert after the clicked element
+            element.parentNode.insertBefore(replyContainer, element.nextSibling);
+            
+            // Focus on the input
+            replyContainer.querySelector('.reply-text').focus();
+            
+            // Handle reply posting
+            replyContainer.querySelector('.post-reply').addEventListener('click', () => {
+                const replyText = replyContainer.querySelector('.reply-text').value.trim();
+                if (replyText) {
+                    const replyElement = document.createElement('div');
+                    replyElement.className = 'reply';
+                    replyElement.innerHTML = `
+                        <div class="comment-avatar" style="background-image: url('https://randomuser.me/api/portraits/${Math.random() > 0.5 ? 'men' : 'women'}/${Math.floor(Math.random() * 100)}.jpg');"></div>
+                        <div class="comment-content">
+                            <div class="comment-author">
+                                You <span class="comment-time">just now</span>
+                            </div>
+                            <div class="comment-text">${replyText}</div>
+                            <div class="comment-actions">
+                                <div class="comment-like" onclick="toggleCommentLike(this)">
+                                    <i class="far fa-heart"></i> 0
+                                </div>
+                                <div class="comment-reply" onclick="showReplyInput(this)">
+                                    Reply
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Find or create the replies container
+                    let repliesContainer = element.closest('.comment-content').querySelector('.replies');
+                    if (!repliesContainer) {
+                        repliesContainer = document.createElement('div');
+                        repliesContainer.className = 'replies';
+                        element.closest('.comment-content').appendChild(repliesContainer);
+                    }
+                    
+                    repliesContainer.appendChild(replyElement);
+                }
+                
+                // Remove the input
+                replyContainer.remove();
+            });
+        }
+        
+        // Like a product
+        function likeProduct(element) {
+            const icon = element.querySelector('.action-icon i');
+            const countElement = element.querySelector('.action-count');
+            let count = parseInt(countElement.textContent.replace(/\D/g, ''));
+            
+            if (icon.classList.contains('far')) {
+                // Like
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                icon.style.color = '#ff0000';
+                countElement.textContent = (count + 1).toLocaleString() + (countElement.textContent.includes('K') ? 'K' : '');
+            } else {
+                // Unlike
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+                countElement.textContent = (count - 1).toLocaleString() + (countElement.textContent.includes('K') ? 'K' : '');
+            }
+            
+            // Heart animation
+            element.querySelector('.action-icon').style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                element.querySelector('.action-icon').style.transform = 'scale(1)';
+            }, 200);
+        }
+        
+        // Save a product
+        function saveProduct(element) {
+            const icon = element.querySelector('.action-icon i');
+            const countElement = element.querySelector('.action-count');
+            let count = parseInt(countElement.textContent.replace(/\D/g, ''));
+            
+            if (icon.classList.contains('far')) {
+                // Save
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                icon.style.color = '#ffc220';
+                countElement.textContent = (count + 1).toLocaleString() + (countElement.textContent.includes('K') ? 'K' : '');
+            } else {
+                // Unsave
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+                countElement.textContent = (count - 1).toLocaleString() + (countElement.textContent.includes('K') ? 'K' : '');
+            }
+            
+            // Bookmark animation
+            element.querySelector('.action-icon').style.transform = 'translateY(-5px)';
+            setTimeout(() => {
+                element.querySelector('.action-icon').style.transform = 'translateY(0)';
+            }, 200);
+        }
+        
+        // Add to cart
+        function addToCart() {
+            cartItems++;
+            cartCount.textContent = cartItems;
+            
+            // Cart animation
+            floatingCart.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                floatingCart.style.transform = 'scale(1)';
+            }, 200);
+            
+            // Pulse animation for cart count
+            cartCount.style.transform = 'scale(1.3)';
+            setTimeout(() => {
+                cartCount.style.transform = 'scale(1)';
+            }, 300);
+        }
+        
+        // Buy Now
+        function buyNow() {
+            addToCart();
+            alert('Proceeding to checkout with your item!');
+        }
+        
+        // Quick checkout
+        function quickCheckout() {
+            addToCart();
+            alert('Proceeding to checkout with your item!');
+        }
+        
+        // Share product
+        function shareProduct() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Check out this product on Kartale',
+                    text: 'I found this awesome product you might like!',
+                    url: 'https://kartale.com'
+                }).catch(err => {
+                    console.log('Error sharing:', err);
+                });
+            } else {
+                // Fallback for browsers that don't support Web Share API
+                alert('Share this product: https://kartale.com');
+            }
+        }
+        
+        // Toggle video mute
+        function toggleMute(button) {
+            const video = button.closest('.carousel-item').querySelector('video');
+            if (video.muted) {
+                video.muted = false;
+                button.innerHTML = '<i class="fas fa-volume-up"></i>';
+            } else {
+                video.muted = true;
+                button.innerHTML = '<i class="fas fa-volume-mute"></i>';
+            }
+        }
+        
+        // Toggle video play/pause
+        function togglePlay(button) {
+            const video = button.closest('.carousel-item').querySelector('video');
+            if (video.paused) {
+                video.play();
+                button.innerHTML = '<i class="fas fa-pause"></i>';
+            } else {
+                video.pause();
+                button.innerHTML = '<i class="fas fa-play"></i>';
+            }
+        }
+        
+        // Launch AR view
+        function launchARView() {
+            alert('AR view would launch - allowing you to see this product in your space');
+        }
+        
+        // Join live event
+        function joinLiveEvent() {
+            alert('Joining live shopping event - special deals available only during the stream!');
+        }
+        
+        // Follow live event
+        function followLive() {
+            alert('You will be notified when this live event starts');
+        }
+        
+        // Toggle description expansion
+        function toggleDescription(id) {
+            const desc = document.getElementById(id);
+            const btn = document.querySelector(`[onclick="toggleDescription('${id}')"]`);
+            
+            if (desc.classList.contains('expanded')) {
+                desc.classList.remove('expanded');
+                btn.textContent = 'Read more';
+            } else {
+                desc.classList.add('expanded');
+                btn.textContent = 'Read less';
+            }
+        }
+        
+        // Clean up intervals when leaving page
+        window.addEventListener('beforeunload', () => {
+            carouselIntervals.forEach(interval => clearInterval(interval));
+        });
+        
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
